@@ -1,0 +1,10 @@
+{
+  "name": "tiny-habits-widget",
+  "version": "1.0.0",
+  "private": true,
+  "description": "1탭으로 끝내는 데일리 작은 습관 위젯 웹앱",
+  "scripts": {
+    "dev": "npx --yes serve . -l 4173",
+    "start": "npx --yes serve . -l 4173"
+  }
+}

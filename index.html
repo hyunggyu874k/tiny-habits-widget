@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="1탭으로 끝내는 데일리 작은 습관 위젯 웹앱">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1013" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✅</text></svg>">
+<title>작은 습관 위젯</title>
+<style>
+  :root {
+    --ground: #F5F6F8;
+    --card: #FFFFFF;
+    --fill: #F1F2F5;
+    --stroke-soft: #D9DCE1;
+    --text: #111214;
+    --quiet: #666B73;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --accent: #15804E;
+    --accent-strong: #0C6A40;
+    --accent-soft: #DDF3E6;
+    --on-accent: #FFFFFF;
+    --amber-strong: #9A5806;
+    --amber-soft: #FCF0DA;
+    --flame: #D97706;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1013;
+      --card: #1B1D22;
+      --fill: #262931;
+      --stroke-soft: #34373F;
+      --text: #F4F5F7;
+      --quiet: #B3B8C2;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --accent: #3FC57F;
+      --accent-strong: #86E5B2;
+      --accent-soft: #203A2F;
+      --on-accent: #08210F;
+      --amber-strong: #FCD34D;
+      --amber-soft: #3A3220;
+      --flame: #FBBF24;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--text);
+  }
+
+  body {
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  button, input { font-family: inherit; }
+  .glyph { width: 20px; height: 20px; flex: none; }
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* ---------- Header ---------- */
+  .head { flex: none; }
+
+  .head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    letter-spacing: 0.01em;
+  }
+
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px 0 8px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--amber-strong);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color .18s ease-out, color .18s ease-out;
+  }
+  .streak .glyph { width: 15px; height: 15px; color: var(--flame); }
+  .streak.zero { background: var(--fill); color: var(--quiet); }
+  .streak.zero .glyph { color: var(--faint); }
+
+  .wtitle {
+    margin: 8px 0 0;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .progress-row {
+    margin-top: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .count {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .count b {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-right: 1px;
+  }
+
+  .bar {
+    margin-top: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform .28s ease-out;
+  }
+
+  /* ---------- Celebration banner ---------- */
+  .banner-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .28s ease-out;
+  }
+  .banner-wrap.on { grid-template-rows: 1fr; }
+  .banner-clip { overflow: hidden; min-height: 0; }
+  .banner {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 13.5px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(-5px);
+    transition: opacity .22s ease-out, transform .22s ease-out;
+  }
+  .banner .glyph { width: 17px; height: 17px; }
+  .banner-wrap.on .banner { opacity: 1; transform: translateY(0); }
+
+  /* ---------- Tile grid ---------- */
+  .grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .tile {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px;
+    border: none;
+    border-radius: 20px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform .12s ease-out;
+  }
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent-soft);
+    opacity: 0;
+    transition: opacity .18s ease-out;
+    z-index: -1;
+  }
+  .tile.done::before { opacity: 1; }
+  .tile:active { transform: scale(.97); }
+  .tile:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+  .emoji {
+    display: block;
+    font-size: clamp(26px, 8.5vw, 40px);
+    line-height: 1;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+
+  .badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1.5px solid var(--quiet);
+    display: grid;
+    place-items: center;
+    background: transparent;
+    transition: background-color .18s ease-out, border-color .18s ease-out;
+  }
+  .badge .glyph {
+    width: 18px;
+    height: 18px;
+    color: var(--on-accent);
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity .14s ease-out, transform .18s ease-out;
+  }
+  .tile.done .badge {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .tile.done .badge .glyph { opacity: 1; transform: scale(1); }
+  .tile.pop .badge { animation: badge-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+  .tile.pop .emoji { animation: emoji-hop .3s ease-out; }
+  @keyframes badge-pop {
+    0% { transform: scale(.68); }
+    60% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  @keyframes emoji-hop {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-5px) scale(1.07); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  .tile-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    width: 100%;
+  }
+  .name {
+    font-size: clamp(15px, 4.2vw, 17.5px);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .sub {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--quiet);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .sub:empty { display: none; }
+  .tile.done .sub { color: var(--accent-strong); }
+
+  /* odd last tile (5 or 7 habits) spans the full width as a row */
+  .tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-right: 52px;
+  }
+  .tile:last-child:nth-child(odd) .tile-text { flex: 1; }
+
+  /* with only one or two habits a single row keeps a widget-sized tile */
+  .grid[data-count="1"],
+  .grid[data-count="2"] {
+    grid-auto-rows: minmax(0, 360px);
+    align-content: center;
+  }
+
+  /* denser tiles for 7-8 habits */
+  .grid[data-count="7"] .tile,
+  .grid[data-count="8"] .tile { padding: 11px 12px; }
+  .grid[data-count="7"] .emoji,
+  .grid[data-count="8"] .emoji { font-size: clamp(22px, 7vw, 30px); }
+  .grid[data-count="7"] .name,
+  .grid[data-count="8"] .name { font-size: clamp(14px, 3.9vw, 16px); }
+  .grid[data-count="7"] .sub,
+  .grid[data-count="8"] .sub { font-size: 11.5px; }
+  .grid[data-count="7"] .badge,
+  .grid[data-count="8"] .badge { width: 24px; height: 24px; top: 10px; right: 10px; }
+  .grid[data-count="7"] .badge .glyph,
+  .grid[data-count="8"] .badge .glyph { width: 15px; height: 15px; }
+  .grid[data-count="7"] .tile:last-child:nth-child(odd),
+  .grid[data-count="8"] .tile:last-child:nth-child(odd) { padding-right: 46px; }
+
+  /* ---------- Week mini grass ---------- */
+  .week {
+    flex: none;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 11px 14px 10px;
+  }
+  .week-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .week-label, .week-stat {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .week-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    position: relative;
+    display: block;
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1.5px var(--stroke-soft);
+    overflow: hidden;
+  }
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity .2s ease-out;
+  }
+  .day.part .dot::after { opacity: .45; }
+  .day.full .dot::after { opacity: 1; }
+  .day.future .dot { opacity: .4; }
+  .day.today .dot { outline: 2px solid var(--text); outline-offset: 2px; }
+  .dow {
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--quiet);
+  }
+  .day.today .dow { color: var(--text); font-weight: 800; }
+  .day.future .dow { color: var(--faint); }
+
+  /* ---------- Footer ---------- */
+  .foot {
+    flex: none;
+    display: flex;
+    justify-content: center;
+  }
+  .edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .12s ease-out;
+  }
+  .edit-btn:active { transform: scale(.97); }
+  .edit-btn .glyph { width: 18px; height: 18px; color: var(--quiet); }
+
+  /* ---------- Edit sheet ---------- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / .38);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s ease-out;
+    z-index: 40;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    width: min(100%, 480px);
+    max-height: calc(100dvh - 28px);
+    transform: translate(-50%, 105%);
+    transition: transform .26s ease-out;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .sheet.open { transform: translate(-50%, 0); pointer-events: auto; }
+
+  .sheet-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 12px 4px 20px;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--quiet);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(.95); }
+  .icon-btn .glyph { width: 22px; height: 22px; }
+
+  .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 20px 12px;
+  }
+
+  .field-label {
+    display: block;
+    margin: 14px 0 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .field-label:first-child { margin-top: 4px; }
+  .field-label .quiet-num { font-weight: 600; color: var(--faint); margin-left: 4px; }
+
+  .text-input,
+  .h-name,
+  .h-sub,
+  .emoji-input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    outline: none;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    border-radius: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    transition: box-shadow .12s ease-out;
+  }
+  .text-input::placeholder,
+  .h-name::placeholder,
+  .h-sub::placeholder { color: var(--faint); }
+  .text-input:focus,
+  .h-name:focus,
+  .h-sub:focus,
+  .emoji-input:focus { box-shadow: 0 0 0 2px var(--key); }
+
+  .text-input { font-size: 15px; font-weight: 600; }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .preset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+    min-height: 56px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: transform .12s ease-out, background-color .14s ease-out;
+  }
+  .preset:active { transform: scale(.97); }
+  .preset.active { background: var(--accent-soft); color: var(--accent-strong); }
+  .preset-name { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+  .preset-sub { font-size: 11.5px; font-weight: 500; color: var(--quiet); }
+  .preset.active .preset-sub { color: var(--accent-strong); }
+
+  .habit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hrow {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 44px;
+    gap: 8px;
+    align-items: start;
+  }
+  .emoji-input {
+    height: 48px;
+    padding: 0;
+    text-align: center;
+    font-size: 24px;
+    line-height: 1;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  .hfields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .h-name { font-size: 15px; font-weight: 600; }
+  .h-sub { font-size: 13px; }
+  .del-btn {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--quiet);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .del-btn:active { transform: scale(.95); }
+  .del-btn .glyph { width: 20px; height: 20px; }
+  .del-btn:disabled { opacity: .3; cursor: default; }
+
+  .add-btn {
+    margin-top: 12px;
+    width: 100%;
+    height: 46px;
+    border: none;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform .12s ease-out;
+  }
+  .add-btn:active { transform: scale(.98); }
+  .add-btn:disabled { color: var(--faint); cursor: default; }
+  .add-btn .glyph { width: 18px; height: 18px; }
+
+  .sheet-foot {
+    flex: none;
+    padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+  }
+  .key-btn {
+    width: 100%;
+    height: 50px;
+    border: none;
+    border-radius: 16px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .12s ease-out;
+  }
+  .key-btn:active { transform: scale(.98); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 8px);
+    background: var(--text);
+    color: var(--ground);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease-out, transform .18s ease-out;
+    white-space: nowrap;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Short screens ---------- */
+  @media (max-height: 700px) {
+    .app { gap: 8px; padding-top: calc(10px + env(safe-area-inset-top)); }
+    .wtitle { font-size: 19px; margin-top: 5px; }
+    .progress-row { margin-top: 6px; }
+    .grid { gap: 8px; }
+    .tile { padding: 10px 12px; }
+    .emoji { font-size: 24px; }
+    .badge { width: 24px; height: 24px; top: 9px; right: 9px; }
+    .badge .glyph { width: 15px; height: 15px; }
+    .week { padding: 8px 12px 8px; }
+    .dot { width: 22px; height: 22px; border-radius: 8px; }
+    .grid[data-count="7"] .sub,
+    .grid[data-count="8"] .sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Inline icon sprite (standalone build: replaces the Pickle mini-app runtime glyph shelf) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="glyph-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+  </symbol>
+  <symbol id="glyph-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21.801 10A10 10 0 1 1 17 3.335"/>
+    <path d="m9 11 3 3L22 4"/>
+  </symbol>
+  <symbol id="glyph-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+    <circle cx="12" cy="12" r="3"/>
+  </symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 6 6 18"/>
+    <path d="m6 6 12 12"/>
+  </symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 12h14"/>
+    <path d="M12 5v14"/>
+  </symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"/>
+  </symbol>
+  <symbol id="glyph-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6h18"/>
+    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+    <line x1="10" x2="10" y1="11" y2="17"/>
+    <line x1="14" x2="14" y1="11" y2="17"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="head">
+    <div class="head-row">
+      <div class="date" id="dateText"></div>
+      <div class="streak" id="streakTag" aria-label="연속 달성">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-flame"></use></svg>
+        <span id="streakText">0일째</span>
+      </div>
+    </div>
+    <h1 class="wtitle" id="wtitle">작은 습관 위젯</h1>
+    <div class="progress-row">
+      <div class="count" id="countText"><b id="doneNum">0</b> / <span id="totalNum">0</span> 완료</div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <div class="banner-wrap" id="bannerWrap" aria-hidden="true">
+      <div class="banner-clip">
+        <div class="banner">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+          <span>오늘 루틴 완벽!</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid" id="grid" aria-label="오늘의 습관"></main>
+
+  <section class="week" aria-label="이번 주 달성 기록">
+    <div class="week-head">
+      <span class="week-label">이번 주</span>
+      <span class="week-stat" id="weekStat">0일 완료</span>
+    </div>
+    <div class="week-days" id="weekDays"></div>
+  </section>
+
+  <footer class="foot">
+    <button id="editBtn" class="edit-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+      <span>위젯 편집</span>
+    </button>
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true" inert>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">위젯 편집</h2>
+    <button class="icon-btn" id="sheetClose" type="button" aria-label="닫기">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <label class="field-label" for="titleInput">위젯 제목</label>
+    <input id="titleInput" class="text-input" type="text" maxlength="24" placeholder="위젯 제목" autocomplete="off">
+
+    <div class="field-label">프리셋 불러오기</div>
+    <div class="preset-grid" id="presetGrid"></div>
+
+    <div class="field-label">습관 항목<span class="quiet-num" id="habitCount">4 / 8</span></div>
+    <div class="habit-list" id="habitList"></div>
+    <button id="addHabit" class="add-btn" type="button">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+      <span>항목 추가</span>
+    </button>
+  </div>
+  <div class="sheet-foot">
+    <button id="doneBtn" class="key-btn" type="button">완료</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CFG_KEY = 'tiny_habits_cfg_v1';
+  var LOG_KEY = 'tiny_habits_log_v1';
+  var MAX_HABITS = 8;
+
+  var PRESETS = [
+    {
+      key: 'default', emoji: '🧘', title: '오늘의 기본 루틴',
+      habits: [
+        { id: 'd-stretch', emoji: '🤸', name: '5분 스트레칭', sub: '아침 기상 후 5분' },
+        { id: 'd-water', emoji: '💧', name: '물 1잔 마시기', sub: '하루 8잔 목표' },
+        { id: 'd-bible', emoji: '📖', name: '성경·QT', sub: '오늘의 말씀 묵상' },
+        { id: 'd-english', emoji: '🗣️', name: '영어 1문장', sub: '하루 한 문장' }
+      ]
+    },
+    {
+      key: 'health', emoji: '🥗', title: '물·건강 루틴',
+      habits: [
+        { id: 'h-water', emoji: '💧', name: '물 1잔 마시기', sub: '하루 8잔' },
+        { id: 'h-veg', emoji: '🥗', name: '채소 한 접시', sub: '점심·저녁에' },
+        { id: 'h-walk', emoji: '🚶', name: '20분 걷기', sub: '저녁 산책' },
+        { id: 'h-vit', emoji: '💊', name: '영양제 먹기', sub: '식후 챙기기' },
+        { id: 'h-sleep', emoji: '🛌', name: '11시 전 취침', sub: '충분히 자기' }
+      ]
+    },
+    {
+      key: 'kids', emoji: '🎒', title: '아이 숙제 체크',
+      habits: [
+        { id: 'k-homework', emoji: '✏️', name: '학교 숙제', sub: '오늘 분량 끝내기' },
+        { id: 'k-read', emoji: '📖', name: '책 15분 읽기', sub: '좋아하는 책으로' },
+        { id: 'k-math', emoji: '🧮', name: '수학 연산', sub: '매일 한 장' },
+        { id: 'k-bag', emoji: '🎒', name: '책가방 챙기기', sub: '내일 시간표대로' }
+      ]
+    },
+    {
+      key: 'work', emoji: '💼', title: '업무 3줄 루틴',
+      habits: [
+        { id: 'w-three', emoji: '📋', name: '오늘의 3가지 정하기', sub: '아침 1분' },
+        { id: 'w-main', emoji: '🎯', name: '가장 중요한 일 1개', sub: '집중 50분' },
+        { id: 'w-inbox', emoji: '📥', name: '메일·메신저 정리', sub: '읽고 답하기' },
+        { id: 'w-tomorrow', emoji: '📝', name: '내일 할 일 3줄', sub: '퇴근 전 1분' },
+        { id: 'w-desk', emoji: '🚪', name: '퇴근 전 책상 정리', sub: '내일 아침이 편하게' }
+      ]
+    }
+  ];
+
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function $(id) { return document.getElementById(id); }
+
+  var gridEl = $('grid');
+  var titleEl = $('wtitle');
+  var dateEl = $('dateText');
+  var streakTag = $('streakTag');
+  var streakText = $('streakText');
+  var doneNum = $('doneNum');
+  var totalNum = $('totalNum');
+  var barFill = $('barFill');
+  var bannerWrap = $('bannerWrap');
+  var weekDaysEl = $('weekDays');
+  var weekStat = $('weekStat');
+
+  var sheet = $('sheet');
+  var backdrop = $('backdrop');
+  var editBtn = $('editBtn');
+  var sheetClose = $('sheetClose');
+  var doneBtn = $('doneBtn');
+  var titleInput = $('titleInput');
+  var presetGrid = $('presetGrid');
+  var habitList = $('habitList');
+  var habitCount = $('habitCount');
+  var addBtn = $('addHabit');
+  var toastEl = $('toast');
+
+  var sheetOpen = false;
+  var toastTimer = null;
+
+  /* ---------- Date helpers ---------- */
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dkey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function addDays(d, n) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function firstGrapheme(s) {
+    var t = (s || '').trim();
+    if (!t) return '';
+    try {
+      if (window.Intl && Intl.Segmenter) {
+        var seg = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+        var it = seg.segment(t)[Symbol.iterator]();
+        var first = it.next();
+        if (!first.done && first.value) return first.value.segment;
+      }
+    } catch (e) {}
+    return Array.from(t)[0] || '';
+  }
+  function uid() { return 'h-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------- Storage ---------- */
+  function defaultCfg() {
+    var p = PRESETS[0];
+    return { title: p.title, habits: p.habits.map(function (h) { return { id: h.id, emoji: h.emoji, name: h.name, sub: h.sub }; }) };
+  }
+
+  function sanitizeCfg(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var title = typeof raw.title === 'string' ? raw.title.slice(0, 40) : '';
+    var list = Array.isArray(raw.habits) ? raw.habits : [];
+    var habits = [];
+    var seen = {};
+    list.slice(0, MAX_HABITS).forEach(function (h) {
+      if (!h || typeof h !== 'object') return;
+      var id = (typeof h.id === 'string' && h.id) ? h.id : uid();
+      while (seen[id]) id = uid();
+      seen[id] = true;
+      habits.push({
+        id: id,
+        emoji: typeof h.emoji === 'string' ? h.emoji.slice(0, 12) : '⭐',
+        name: typeof h.name === 'string' ? h.name.slice(0, 20) : '',
+        sub: typeof h.sub === 'string' ? h.sub.slice(0, 24) : ''
+      });
+    });
+    if (!habits.length) return null;
+    return { title: title, habits: habits };
+  }
+
+  function loadCfg() {
+    try {
+      var raw = localStorage.getItem(CFG_KEY);
+      if (raw) {
+        var c = sanitizeCfg(JSON.parse(raw));
+        if (c) return c;
+      }
+    } catch (e) {}
+    return defaultCfg();
+  }
+  function saveCfg() {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function loadLog() {
+    try {
+      var raw = localStorage.getItem(LOG_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && !Array.isArray(o)) {
+          var out = {};
+          Object.keys(o).forEach(function (k) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(o[k])) {
+              out[k] = o[k].filter(function (x) { return typeof x === 'string'; });
+            }
+          });
+          return out;
+        }
+      }
+    } catch (e) {}
+    return {};
+  }
+  function saveLog() {
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {}
+  }
+
+  var cfg = loadCfg();
+  var log = loadLog();
+  var todayK = dkey(new Date());
+
+  /* ---------- Day state ---------- */
+  function doneOn(k) {
+    var arr = log[k];
+    if (!Array.isArray(arr) || !arr.length) return [];
+    var s = {};
+    arr.forEach(function (x) { s[x] = true; });
+    var out = [];
+    cfg.habits.forEach(function (h) { if (s[h.id]) out.push(h.id); });
+    return out;
+  }
+  function countOn(k) { return doneOn(k).length; }
+
+  function streakDays() {
+    var total = cfg.habits.length;
+    if (total <= 0) return 0;
+    var d = new Date();
+    var n = 0;
+    if (countOn(dkey(d)) < total) d.setDate(d.getDate() - 1);
+    for (var i = 0; i < 3660; i++) {
+      if (countOn(dkey(d)) >= total) { n++; d.setDate(d.getDate() - 1); } else break;
+    }
+    return n;
+  }
+
+  /* ---------- Main render ---------- */
+  function renderHeader() {
+    var now = new Date();
+    dateEl.textContent = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + DOW[now.getDay()] + '요일';
+    titleEl.textContent = (cfg.title || '').trim() || '작은 습관 위젯';
+    var total = cfg.habits.length;
+    var done = countOn(todayK);
+    doneNum.textContent = done;
+    totalNum.textContent = total;
+    barFill.style.transform = 'scaleX(' + (total ? done / total : 0) + ')';
+    var st = streakDays();
+    streakText.textContent = st + '일째';
+    streakTag.classList.toggle('zero', st === 0);
+    var perfect = total > 0 && done >= total;
+    bannerWrap.classList.toggle('on', perfect);
+    bannerWrap.setAttribute('aria-hidden', perfect ? 'false' : 'true');
+  }
+
+  function renderWeek() {
+    var now = new Date();
+    var monday = addDays(now, -((now.getDay() + 6) % 7));
+    var total = cfg.habits.length;
+    var todayKey = dkey(now);
+    var fullDays = 0;
+    var html = '';
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
+      var k = dkey(d);
+      var c = countOn(k);
+      var state = 'none';
+      if (total > 0 && c >= total) state = 'full';
+      else if (c > 0) state = 'part';
+      if (state === 'full') fullDays++;
+      var isToday = k === todayKey;
+      var future = k > todayKey;
+      var dowName = DOW[d.getDay()];
+      var cls = 'day ' + state + (isToday ? ' today' : '') + (future ? ' future' : '');
+      html += '<div class="' + cls + '" aria-label="' + dowName + '요일 ' + c + '/' + total + ' 완료' + (isToday ? ' (오늘)' : '') + '">' +
+        '<span class="dot"></span><span class="dow">' + dowName + '</span></div>';
+    }
+    weekDaysEl.innerHTML = html;
+    weekStat.textContent = '이번 주 ' + fullDays + '일 완료';
+  }
+
+  function fillTile(el, h) {
+    el.querySelector('.emoji').textContent = h.emoji || '⭐';
+    el.querySelector('.name').textContent = h.name || '이름 없는 습관';
+    el.querySelector('.sub').textContent = h.sub || '';
+    el.setAttribute('aria-label', (h.name || '습관') + (h.sub ? ' · ' + h.sub : ''));
+  }
+
+  function tileOf(id) {
+    for (var i = 0; i < gridEl.children.length; i++) {
+      if (gridEl.children[i].dataset.id === id) return gridEl.children[i];
+    }
+    return null;
+  }
+
+  function buildTiles() {
+    gridEl.innerHTML = '';
+    cfg.habits.forEach(function (h) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tile';
+      b.dataset.id = h.id;
+
+      var emoji = document.createElement('span');
+      emoji.className = 'emoji';
+      emoji.setAttribute('aria-hidden', 'true');
+
+      var text = document.createElement('span');
+      text.className = 'tile-text';
+      var name = document.createElement('span');
+      name.className = 'name';
+      var sub = document.createElement('span');
+      sub.className = 'sub';
+      text.appendChild(name);
+      text.appendChild(sub);
+
+      var badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = '<svg class="glyph"><use href="#glyph-check"></use></svg>';
+
+      b.appendChild(emoji);
+      b.appendChild(text);
+      b.appendChild(badge);
+      b.addEventListener('click', function () { toggleHabit(h.id); });
+
+      gridEl.appendChild(b);
+      fillTile(b, h);
+    });
+    gridEl.dataset.count = String(cfg.habits.length);
+  }
+
+  function updateTiles(popId) {
+    var done = {};
+    doneOn(todayK).forEach(function (id) { done[id] = true; });
+    for (var i = 0; i < gridEl.children.length; i++) {
+      var t = gridEl.children[i];
+      var on = !!done[t.dataset.id];
+      t.classList.toggle('done', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on && popId && t.dataset.id === popId) {
+        (function (el) {
+          el.classList.remove('pop');
+          void el.offsetWidth;
+          el.classList.add('pop');
+          setTimeout(function () { el.classList.remove('pop'); }, 360);
+        })(t);
+      }
+    }
+  }
+
+  function renderAll() {
+    todayK = dkey(new Date());
+    buildTiles();
+    updateTiles();
+    renderHeader();
+    renderWeek();
+  }
+
+  function syncToday() {
+    var nk = dkey(new Date());
+    if (nk !== todayK) {
+      todayK = nk;
+      updateTiles();
+      renderHeader();
+      renderWeek();
+    } else {
+      renderHeader();
+      renderWeek();
+    }
+  }
+
+  function toggleHabit(id) {
+    var nk = dkey(new Date());
+    if (nk !== todayK) {
+      todayK = nk;
+      renderAll();
+    }
+    var set = {};
+    doneOn(todayK).forEach(function (x) { set[x] = true; });
+    var turningOn = !set[id];
+    if (turningOn) set[id] = true; else delete set[id];
+
+    var ordered = [];
+    cfg.habits.forEach(function (h) { if (set[h.id]) ordered.push(h.id); });
+    if (ordered.length) log[todayK] = ordered; else delete log[todayK];
+    saveLog();
+
+    updateTiles(turningOn ? id : null);
+    renderHeader();
+    renderWeek();
+
+    if (turningOn && navigator.vibrate) {
+      try { navigator.vibrate(8); } catch (e) {}
+    }
+  }
+
+  /* ---------- Edit sheet ---------- */
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  function buildPresetGrid() {
+    presetGrid.innerHTML = '';
+    PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset';
+      if ((cfg.title || '').trim() === p.title) b.classList.add('active');
+      var n = document.createElement('span');
+      n.className = 'preset-name';
+      n.textContent = p.emoji + ' ' + p.title;
+      var s = document.createElement('span');
+      s.className = 'preset-sub';
+      s.textContent = p.habits.length + '개 항목';
+      b.appendChild(n);
+      b.appendChild(s);
+      b.addEventListener('click', function () { applyPreset(p); });
+      presetGrid.appendChild(b);
+    });
+  }
+
+  function applyPreset(p) {
+    cfg.title = p.title;
+    cfg.habits = p.habits.map(function (h) { return { id: h.id, emoji: h.emoji, name: h.name, sub: h.sub }; });
+    saveCfg();
+    renderAll();
+    closeSheet();
+    showToast('‘' + p.title + '’ 불러왔어요');
+  }
+
+  function syncDeleteDisabled() {
+    var disable = cfg.habits.length <= 1;
+    var btns = habitList.querySelectorAll('.del-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = disable;
+  }
+
+  function buildHabitRows() {
+    habitList.innerHTML = '';
+    cfg.habits.forEach(function (h) {
+      habitList.appendChild(habitRow(h));
+    });
+    habitCount.textContent = cfg.habits.length + ' / ' + MAX_HABITS;
+    addBtn.disabled = cfg.habits.length >= MAX_HABITS;
+    syncDeleteDisabled();
+  }
+
+  function habitRow(h) {
+    var row = document.createElement('div');
+    row.className = 'hrow';
+    row.dataset.id = h.id;
+
+    var emoji = document.createElement('input');
+    emoji.className = 'emoji-input';
+    emoji.type = 'text';
+    emoji.maxLength = 8;
+    emoji.value = h.emoji;
+    emoji.setAttribute('autocomplete', 'off');
+    emoji.setAttribute('aria-label', '이모지');
+    emoji.addEventListener('input', function () {
+      var g = firstGrapheme(emoji.value);
+      h.emoji = g;
+      if (g && emoji.value !== g) emoji.value = g;
+      saveCfg();
+      var t = tileOf(h.id);
+      if (t) fillTile(t, h);
+    });
+    emoji.addEventListener('blur', function () {
+      if (!h.emoji) {
+        h.emoji = '⭐';
+        emoji.value = '⭐';
+        saveCfg();
+        var t = tileOf(h.id);
+        if (t) fillTile(t, h);
+      }
+    });
+
+    var fields = document.createElement('div');
+    fields.className = 'hfields';
+
+    var name = document.createElement('input');
+    name.className = 'h-name';
+    name.type = 'text';
+    name.maxLength = 14;
+    name.placeholder = '습관 이름';
+    name.value = h.name;
+    name.setAttribute('autocomplete', 'off');
+    name.setAttribute('aria-label', '습관 이름');
+    name.addEventListener('input', function () {
+      h.name = name.value.slice(0, 14);
+      saveCfg();
+      var t = tileOf(h.id);
+      if (t) fillTile(t, h);
+    });
+
+    var sub = document.createElement('input');
+    sub.className = 'h-sub';
+    sub.type = 'text';
+    sub.maxLength = 18;
+    sub.placeholder = '짧은 부제·목표 (선택)';
+    sub.value = h.sub;
+    sub.setAttribute('autocomplete', 'off');
+    sub.setAttribute('aria-label', '부제 또는 목표');
+    sub.addEventListener('input', function () {
+      h.sub = sub.value.slice(0, 18);
+      saveCfg();
+      var t = tileOf(h.id);
+      if (t) fillTile(t, h);
+    });
+
+    fields.appendChild(name);
+    fields.appendChild(sub);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del-btn';
+    del.setAttribute('aria-label', '항목 삭제');
+    del.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>';
+    del.addEventListener('click', function () {
+      if (cfg.habits.length <= 1) return;
+      cfg.habits = cfg.habits.filter(function (x) { return x.id !== h.id; });
+      saveCfg();
+      renderAll();
+      buildHabitRows();
+      showToast('항목을 삭제했어요');
+    });
+
+    row.appendChild(emoji);
+    row.appendChild(fields);
+    row.appendChild(del);
+    return row;
+  }
+
+  function addHabit() {
+    if (cfg.habits.length >= MAX_HABITS) return;
+    var h = { id: uid(), emoji: '⭐', name: '새 습관', sub: '' };
+    cfg.habits.push(h);
+    saveCfg();
+    renderAll();
+    buildHabitRows();
+    var row = habitList.querySelector('.hrow[data-id="' + h.id + '"]');
+    if (row) {
+      var n = row.querySelector('.h-name');
+      n.focus();
+      try { n.select(); } catch (e) {}
+      try { row.scrollIntoView({ block: 'center' }); } catch (e) {}
+    }
+  }
+
+  function openSheet() {
+    syncToday();
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+    sheetOpen = true;
+    titleInput.value = cfg.title;
+    buildPresetGrid();
+    buildHabitRows();
+    sheet.classList.add('open');
+    backdrop.classList.add('open');
+    sheet.removeAttribute('inert');
+    sheet.setAttribute('aria-hidden', 'false');
+    editBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSheet() {
+    if (!sheetOpen) return;
+    sheetOpen = false;
+    sheet.classList.remove('open');
+    backdrop.classList.remove('open');
+    sheet.setAttribute('inert', '');
+    sheet.setAttribute('aria-hidden', 'true');
+    editBtn.setAttribute('aria-expanded', 'false');
+    try { editBtn.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  /* ---------- Events ---------- */
+  editBtn.addEventListener('click', openSheet);
+  backdrop.addEventListener('click', closeSheet);
+  sheetClose.addEventListener('click', closeSheet);
+  doneBtn.addEventListener('click', closeSheet);
+  addBtn.addEventListener('click', addHabit);
+
+  titleInput.addEventListener('input', function () {
+    cfg.title = titleInput.value.slice(0, 24);
+    saveCfg();
+    renderHeader();
+    var ps = presetGrid.querySelectorAll('.preset');
+    for (var i = 0; i < ps.length; i++) {
+      ps[i].classList.toggle('active', (cfg.title || '').trim() === PRESETS[i].title);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheetOpen) closeSheet();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) syncToday();
+  });
+
+  setInterval(function () {
+    if (!document.hidden && dkey(new Date()) !== todayK) syncToday();
+  }, 30000);
+
+  /* ---------- Init ---------- */
+  renderAll();
+})();
+</script>
+</body>
+</html>
